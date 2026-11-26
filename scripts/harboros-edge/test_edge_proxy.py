@@ -84,6 +84,18 @@ class EdgeProxyTests(unittest.IsolatedAsyncioTestCase):
         await self.middleware_server.close()
         await self.beacon_server.close()
 
+    async def test_project_protection_report_only_allows_authenticated_get(self):
+        url = "/api/harbor-beacon/product-jobs/protection-status"
+        headers = {"Authorization": "Bearer valid-user-token"}
+        self.assertEqual((await self.client.get(url)).status, 401)
+        self.assertEqual((await self.client.get(url, headers={"Authorization": "Bearer readonly-user-token"})).status, 403)
+        self.assertEqual((await self.client.post(url, headers=headers)).status, 404)
+        self.assertEqual((await self.client.get(url + "/child", headers=headers)).status, 404)
+        self.assertEqual((await self.client.get(url, headers=headers)).status, 200)
+        self.assertEqual(len(self.beacon_requests), 1)
+        self.assertEqual(self.beacon_requests[0][1], "/api/product-jobs/protection-status")
+        self.assertEqual(self.beacon_requests[0][2]["X-Harbor-Principal-Id"], "harboros:uid:950")
+
     async def test_real_authenticated_user_headers_replace_forged_browser_headers(self):
         response = await self.client.post("/api/harbor-beacon/knowledge/search?limit=3", json={"query": "demo"}, headers={
             "Authorization": "Bearer valid-user-token",

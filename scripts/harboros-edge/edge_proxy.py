@@ -24,6 +24,7 @@ SEGMENT = r"[^/]+"
 # Explicit current WebUI route shapes; no arbitrary URL or destination proxy.
 ROUTES = {
     "GET": [
+        r"product-jobs/protection-status",
         r"state", r"gateway/status", r"inference/healthz", r"hardware/readiness", r"rag/readiness",
         r"knowledge/(settings|retrieval-settings|conversation-settings|conversations|preview)",
         rf"knowledge/conversations/{SEGMENT}", r"knowledge/index/status", r"files/browse",
