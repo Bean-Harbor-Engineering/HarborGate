@@ -543,6 +543,22 @@ async fn proxy_beacon_request(
     proxy_prefix: &'static str,
     body: Bytes,
 ) -> Result<axum::response::Response, GatewayError> {
+    if target_path.split('?').next() == Some("/api/product-jobs/protection-status") {
+        if state.config.runtime_profile != "nexus" {
+            return Err(GatewayError::new(
+                StatusCode::NOT_FOUND,
+                "NOT_FOUND",
+                "Project protection status is unavailable for this product",
+            ));
+        }
+        if method != Method::GET {
+            return Err(GatewayError::new(
+                StatusCode::METHOD_NOT_ALLOWED,
+                "METHOD_NOT_ALLOWED",
+                "The project protection report is read-only",
+            ));
+        }
+    }
     let base_url = state
         .config
         .harborbeacon_base_url

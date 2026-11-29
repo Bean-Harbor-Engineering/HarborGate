@@ -1759,6 +1759,7 @@ async fn nexus_model_selection_and_file_preview_require_verified_admin_on_every_
                 "/models/capabilities/retrieval_answer/selection",
             ),
             (Method::GET, "/models/endpoints"),
+            (Method::GET, "/product-jobs/protection-status"),
             (
                 Method::GET,
                 "/knowledge/preview?path=photo.jpg&workspace_id=attacker",
@@ -1802,6 +1803,33 @@ async fn nexus_model_selection_and_file_preview_require_verified_admin_on_every_
             assert!(!requests[0].headers.contains_key("x-harboros-auth-token"));
             assert!(!requests[0].path_and_query.contains("workspace_id"));
         }
+    }
+}
+
+#[tokio::test]
+async fn project_protection_report_rejects_writes_and_other_products() {
+    for (profile, method, expected) in [
+        ("nexus", Method::POST, StatusCode::METHOD_NOT_ALLOWED),
+        ("n2", Method::GET, StatusCode::NOT_FOUND),
+    ] {
+        let (origin, captured) = mock_beacon().await;
+        let (mut state, _temp) = test_state(
+            &origin,
+            "service-secret",
+            Arc::new(FakeAuthenticator::successful()),
+        );
+        state.config.runtime_profile = profile.into();
+        let request = Request::builder()
+            .method(method)
+            .uri("/api/beacon/product-jobs/protection-status")
+            .header("x-harboros-auth-token", "verified-once")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            router(state).oneshot(request).await.unwrap().status(),
+            expected
+        );
+        assert!(captured.lock().await.is_empty());
     }
 }
 
